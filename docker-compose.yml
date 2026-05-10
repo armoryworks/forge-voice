@@ -1,0 +1,33 @@
+services:
+  asterisk:
+    image: andrius/asterisk:18.x-current
+    container_name: qb-engineer-asterisk
+    restart: unless-stopped
+    network_mode: host  # Asterisk needs host networking for RTP NAT traversal
+    volumes:
+      - ./asterisk/pjsip.conf:/etc/asterisk/pjsip.conf:ro
+      - ./asterisk/extensions.conf:/etc/asterisk/extensions.conf:ro
+      - ./asterisk/ari.conf:/etc/asterisk/ari.conf:ro
+      - ./asterisk/http.conf:/etc/asterisk/http.conf:ro
+      - asterisk-spool:/var/spool/asterisk
+    environment:
+      - SIP_TRUNK_HOST=${SIP_TRUNK_HOST}
+      - SIP_TRUNK_USER=${SIP_TRUNK_USER}
+      - SIP_TRUNK_PASS=${SIP_TRUNK_PASS}
+
+  voice-bridge:
+    build: .
+    container_name: qb-engineer-voice
+    restart: unless-stopped
+    depends_on: [asterisk]
+    ports:
+      - "3030:3030"
+    environment:
+      - ARI_URL=http://host.docker.internal:8088
+      - ARI_USER=qb-engineer-voice
+      - ARI_PASS=${ARI_PASS:-changeme}
+      - QB_API_WEBHOOK=${QB_API_WEBHOOK:-http://qb-engineer-api:8080/api/v1/voice/webhook}
+      - QB_WEBHOOK_SECRET=${QB_WEBHOOK_SECRET}
+
+volumes:
+  asterisk-spool:
