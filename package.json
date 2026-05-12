@@ -1,7 +1,7 @@
 {
-  "name": "qb-engineer-voice",
+  "name": "forge-voice",
   "version": "0.1.0",
-  "description": "Self-hosted outbound-calling service for QB Engineer (Asterisk + ARI wrapper).",
+  "description": "Self-hosted outbound-calling service for Forge (Asterisk + ARI wrapper).",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js"

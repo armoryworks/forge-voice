@@ -1,7 +1,7 @@
 services:
   asterisk:
     image: andrius/asterisk:18.x-current
-    container_name: qb-engineer-asterisk
+    container_name: forge-asterisk
     restart: unless-stopped
     network_mode: host  # Asterisk needs host networking for RTP NAT traversal
     volumes:
@@ -17,16 +17,16 @@ services:
 
   voice-bridge:
     build: .
-    container_name: qb-engineer-voice
+    container_name: forge-voice
     restart: unless-stopped
     depends_on: [asterisk]
     ports:
       - "3030:3030"
     environment:
       - ARI_URL=http://host.docker.internal:8088
-      - ARI_USER=qb-engineer-voice
+      - ARI_USER=forge-voice
       - ARI_PASS=${ARI_PASS:-changeme}
-      - QB_API_WEBHOOK=${QB_API_WEBHOOK:-http://qb-engineer-api:8080/api/v1/voice/webhook}
+      - QB_API_WEBHOOK=${QB_API_WEBHOOK:-http://forge-api:8080/api/v1/voice/webhook}
       - QB_WEBHOOK_SECRET=${QB_WEBHOOK_SECRET}
 
 volumes:

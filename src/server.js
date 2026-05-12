@@ -1,7 +1,7 @@
 /**
  * Phase 1r / Batch 8 — Asterisk ARI bridge.
  *
- * Exposes /api/voice/* endpoints the main qb-engineer-ui app calls
+ * Exposes /api/voice/* endpoints the main forge-ui app calls
  * through its AsteriskOutboundService impl. Each endpoint translates
  * to one or more ARI calls against the bundled Asterisk instance.
  *
@@ -23,7 +23,7 @@ const ari = require('ari-client');
 
 const PORT = 3030;
 const ARI_URL = process.env.ARI_URL || 'http://localhost:8088';
-const ARI_USER = process.env.ARI_USER || 'qb-engineer-voice';
+const ARI_USER = process.env.ARI_USER || 'forge-voice';
 const ARI_PASS = process.env.ARI_PASS || 'changeme';
 const WEBHOOK_URL = process.env.QB_API_WEBHOOK;
 
@@ -50,8 +50,8 @@ async function connectAri() {
       activeCalls.delete(callId);
     }
   });
-  ariClient.start('qb-engineer-voice');
-  console.log('[qb-engineer-voice] ARI connected');
+  ariClient.start('forge-voice');
+  console.log('[forge-voice] ARI connected');
 }
 
 async function postWebhook(payload) {
@@ -63,7 +63,7 @@ async function postWebhook(payload) {
       body: JSON.stringify(payload),
     });
   } catch (err) {
-    console.error('[qb-engineer-voice] webhook post failed', err.message);
+    console.error('[forge-voice] webhook post failed', err.message);
   }
 }
 
@@ -76,8 +76,8 @@ app.post('/api/voice/call', async (req, res) => {
     const channel = ariClient.Channel();
     await channel.originate({
       endpoint: `PJSIP/${phone}@trunk`,
-      app: 'qb-engineer-voice',
-      callerId: callerId || 'QB Engineer',
+      app: 'forge-voice',
+      callerId: callerId || 'Forge',
       timeout: 30,
     });
     activeCalls.set(channel.id, { channel, context, startedAt: new Date() });
@@ -107,9 +107,9 @@ app.get('/api/voice/status/:callId', (req, res) => {
 app.get('/health', (_req, res) => res.json({ ok: true, ariConnected: !!ariClient }));
 
 app.listen(PORT, () => {
-  console.log(`[qb-engineer-voice] listening on :${PORT}`);
+  console.log(`[forge-voice] listening on :${PORT}`);
   connectAri().catch(err => {
-    console.error('[qb-engineer-voice] ARI connection failed; retrying in 5s', err.message);
+    console.error('[forge-voice] ARI connection failed; retrying in 5s', err.message);
     setTimeout(() => connectAri().catch(() => {}), 5000);
   });
 });

@@ -1,6 +1,6 @@
-# qb-engineer-voice
+# forge-voice
 
-Self-hosted outbound-calling service for QB Engineer's high-volume lead-marketing workflows.
+Self-hosted outbound-calling service for Forge's high-volume lead-marketing workflows.
 Lives in a separate repo so the main app stays free of telephony operational surface (SIP
 servers, RTP/SRTP, codec negotiation, voicemail routing) while still getting power-dialer /
 voicemail-drop / call-recording when an install opts in.
@@ -12,7 +12,7 @@ A small Node.js service that wraps [Asterisk](https://www.asterisk.org) via its
 and exposes the `IOutboundCallService` contract the main UI consumes.
 
 ```
-qb-engineer-ui  →  /api/voice/call  →  qb-engineer-voice  →  ARI  →  Asterisk  →  SIP trunk  →  PSTN
+forge-ui  →  /api/voice/call  →  forge-voice  →  ARI  →  Asterisk  →  SIP trunk  →  PSTN
 ```
 
 The whole point of this repo: the **call control** is open-source + self-hosted (Asterisk has been
@@ -40,7 +40,7 @@ of that inside the Docker container.
 | Feature | Status |
 |---|---|
 | Outbound call placement | ✓ Asterisk Originate via ARI |
-| Call-status webhook to main app | ✓ POSTs to `qb-engineer-api/api/v1/voice/webhook` |
+| Call-status webhook to main app | ✓ POSTs to `forge-api/api/v1/voice/webhook` |
 | Voicemail drop (pre-recorded) | ⏳ TODO — drop file into `/var/spool/asterisk/voicemail` and use ARI Channel#play |
 | Call recording | ⏳ TODO — `MixMonitor` action; user enables per-install per legal / consent posture |
 | Power-dialer (auto-advance) | ⏳ TODO — main app's worker queue pushes next-up via SignalR |
@@ -49,15 +49,15 @@ of that inside the Docker container.
 ## Quickstart
 
 ```bash
-git clone https://github.com/danielhokanson/qb-engineer-voice.git
-cd qb-engineer-voice
+git clone https://github.com/danielhokanson/forge-voice.git
+cd forge-voice
 cp .env.example .env       # fill in SIP trunk credentials
 docker compose up -d
 ```
 
 Then on the main app side, switch the `IOutboundCallService` binding from `TelLinkOutboundService`
 to `AsteriskOutboundService` (registered alongside; not active by default) and point
-`VOICE_SERVICE_URL` at this container's `http://qb-engineer-voice:3030`.
+`VOICE_SERVICE_URL` at this container's `http://forge-voice:3030`.
 
 ## Why not Twilio?
 
