@@ -72,4 +72,4 @@ that lock-in.
 
 ## License
 
-MIT.
+Apache 2.0.
