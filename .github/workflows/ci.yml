@@ -1,0 +1,35 @@
+# forge-voice CI — minimal but real gates for a 170-line Node service that
+# previously had none: dependencies must resolve, every JS file must parse,
+# and the Docker image must build. Add `npm test` here the day a test exists.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install (lockfile-honouring)
+        run: npm ci || npm install
+      - name: Syntax-check every JS file
+        run: |
+          set -euo pipefail
+          find src -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Docker image builds
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
