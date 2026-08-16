@@ -40,11 +40,11 @@ of that inside the Docker container.
 | Feature | Status |
 |---|---|
 | Outbound call placement | ✓ Asterisk Originate via ARI |
-| Call-status webhook to main app | ✓ POSTs to `forge-api/api/v1/voice/webhook` |
+| Call-status webhook to main app | ✓ POSTs to `forge-api/api/v1/voice/webhook`, authenticated by shared secret |
 | Voicemail drop (pre-recorded) | ⏳ TODO — drop file into `/var/spool/asterisk/voicemail` and use ARI Channel#play |
 | Call recording | ⏳ TODO — `MixMonitor` action; user enables per-install per legal / consent posture |
 | Power-dialer (auto-advance) | ⏳ TODO — main app's worker queue pushes next-up via SignalR |
-| Inbound calls | ⏳ Not in scope — main app's existing `CAP-EXT-VOIP-SYNC` (Twilio) handles inbound today |
+| Inbound calls | ✓ Arrive via `StasisStart`, logged as a Communication in the main app |
 
 ## Quickstart
 

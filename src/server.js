@@ -25,31 +25,71 @@ const PORT = 3030;
 const ARI_URL = process.env.ARI_URL || 'http://localhost:8088';
 const ARI_USER = process.env.ARI_USER || 'forge-voice';
 const ARI_PASS = process.env.ARI_PASS || 'changeme';
-const WEBHOOK_URL = process.env.QB_API_WEBHOOK;
+// FORGE_* is the current naming; QB_* is honoured for installs configured
+// before the qb-engineer -> forge rebrand.
+const WEBHOOK_URL = process.env.FORGE_API_WEBHOOK || process.env.QB_API_WEBHOOK;
+const WEBHOOK_SECRET = process.env.FORGE_WEBHOOK_SECRET || process.env.QB_WEBHOOK_SECRET;
 
 const app = express();
 app.use(express.json());
 
 let ariClient = null;
-const activeCalls = new Map(); // callId → { channel, context, startedAt }
+const activeCalls = new Map(); // callId → { channel, context, startedAt, direction, from, to }
 
 async function connectAri() {
   ariClient = await ari.connect(ARI_URL, ARI_USER, ARI_PASS);
+
   ariClient.on('StasisStart', (event, channel) => {
     const callId = channel.id;
-    const tracked = activeCalls.get(callId);
-    if (tracked) {
-      postWebhook({ callId, state: 'Up', context: tracked.context });
+    let tracked = activeCalls.get(callId);
+
+    if (!tracked) {
+      // Not one of ours, so it is an inbound call arriving on the trunk. This
+      // is the case the main app cares about most — a customer ringing in is a
+      // communication, and it needs the same record an inbound email gets.
+      tracked = {
+        channel,
+        startedAt: new Date(),
+        direction: 'inbound',
+        from: channel.caller && channel.caller.number,
+        to: channel.dialplan && channel.dialplan.exten,
+      };
+      activeCalls.set(callId, tracked);
+      console.log(`[forge-voice] inbound call ${callId} from ${tracked.from}`);
     }
+
+    // Up is transient — the main app ignores it. Posted so a future
+    // screen-pop ("Bob is calling") has an event to listen for.
+    postWebhook({
+      callId,
+      state: 'Up',
+      direction: tracked.direction,
+      from: tracked.from,
+      to: tracked.to,
+      context: tracked.context,
+    });
   });
+
   ariClient.on('StasisEnd', (event, channel) => {
     const callId = channel.id;
     const tracked = activeCalls.get(callId);
-    if (tracked) {
-      postWebhook({ callId, state: 'Hangup', context: tracked.context });
-      activeCalls.delete(callId);
-    }
+    if (!tracked) return;
+
+    // The terminal event. This is the one the main app turns into a record, so
+    // it carries everything needed to resolve the party and log the duration.
+    postWebhook({
+      callId,
+      state: 'Hangup',
+      direction: tracked.direction,
+      from: tracked.from,
+      to: tracked.to,
+      occurredAt: tracked.startedAt.toISOString(),
+      durationSeconds: Math.round((Date.now() - tracked.startedAt.getTime()) / 1000),
+      context: tracked.context,
+    });
+    activeCalls.delete(callId);
   });
+
   ariClient.start('forge-voice');
   console.log('[forge-voice] ARI connected');
 }
@@ -57,11 +97,26 @@ async function connectAri() {
 async function postWebhook(payload) {
   if (!WEBHOOK_URL) return;
   try {
-    await fetch(WEBHOOK_URL, {
+    if (!WEBHOOK_SECRET) {
+      // The main app refuses unauthenticated call events, and it is right to:
+      // anything that can post here can fabricate a record that the system
+      // treats as evidence. Failing loudly beats posting into a 401 loop.
+      console.error('[forge-voice] FORGE_WEBHOOK_SECRET is not set; refusing to post call events');
+      return;
+    }
+
+    const res = await fetch(WEBHOOK_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Forge-Voice-Secret': WEBHOOK_SECRET,
+      },
       body: JSON.stringify(payload),
     });
+
+    if (!res.ok) {
+      console.error(`[forge-voice] webhook rejected: ${res.status} ${res.statusText}`);
+    }
   } catch (err) {
     console.error('[forge-voice] webhook post failed', err.message);
   }
@@ -80,7 +135,10 @@ app.post('/api/voice/call', async (req, res) => {
       callerId: callerId || 'Forge',
       timeout: 30,
     });
-    activeCalls.set(channel.id, { channel, context, startedAt: new Date() });
+    activeCalls.set(channel.id, {
+      channel, context, startedAt: new Date(),
+      direction: 'outbound', from: callerId || 'Forge', to: phone,
+    });
     res.json({ ok: true, callId: channel.id, channel: channel.name });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
