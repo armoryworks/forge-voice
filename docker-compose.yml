@@ -26,8 +26,12 @@ services:
       - ARI_URL=http://host.docker.internal:8088
       - ARI_USER=forge-voice
       - ARI_PASS=${ARI_PASS:-changeme}
-      - QB_API_WEBHOOK=${QB_API_WEBHOOK:-http://forge-api:8080/api/v1/voice/webhook}
-      - QB_WEBHOOK_SECRET=${QB_WEBHOOK_SECRET}
+      - FORGE_API_WEBHOOK=${FORGE_API_WEBHOOK:-http://forge-api:8080/api/v1/voice/webhook}
+      - FORGE_WEBHOOK_SECRET=${FORGE_WEBHOOK_SECRET}
+      # Legacy names, still honoured by src/server.js for installs configured
+      # before the rebrand. Only forwarded when actually set.
+      - QB_API_WEBHOOK=${QB_API_WEBHOOK:-}
+      - QB_WEBHOOK_SECRET=${QB_WEBHOOK_SECRET:-}
 
 volumes:
   asterisk-spool:
