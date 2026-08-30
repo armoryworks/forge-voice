@@ -39,12 +39,12 @@ all of that inside the container.
 ## Requirements
 
 - Docker with Compose (the stack is two containers: `andrius/asterisk:18.x-current` and this
-  service, built on `node:20-alpine`)
+  service, built on `node:24-alpine`)
 - A SIP trunk account
 - A reachable Forge API to receive call-state webhooks (optional — without it the bridge still
   places calls, it just does not report them)
 
-To run the bridge outside Docker: Node.js 20 or newer, `npm install`, `npm start`. It still needs
+To run the bridge outside Docker: Node.js 24 or newer, `npm install`, `npm start`. It still needs
 an Asterisk instance with ARI enabled to connect to.
 
 ## Quickstart
